@@ -28,7 +28,7 @@
         android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="배달 자동화"
+        android:label="배달의기사"
         android:supportsRtl="true"
         android:theme="@style/Theme.DeliveryAuto">
 
@@ -97,7 +97,7 @@
 
         <service
             android:name=".MusicNotificationListener"
-            android:label="배달 자동화"
+            android:label="배달의기사"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
             android:exported="false">
             <intent-filter>

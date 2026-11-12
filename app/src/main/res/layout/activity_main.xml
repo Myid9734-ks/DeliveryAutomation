@@ -20,7 +20,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="배달 자동화"
+            android:text="배달의기사"
             android:textColor="@color/app_text_primary"
             android:textSize="28sp"
             android:textStyle="bold" />

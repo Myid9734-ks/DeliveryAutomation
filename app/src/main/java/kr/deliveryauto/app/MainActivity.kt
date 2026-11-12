@@ -277,7 +277,7 @@ class MainActivity : AppCompatActivity() {
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "message/rfc822"
                 putExtra(Intent.EXTRA_EMAIL, arrayOf(AppConstants.SUPPORT_EMAIL))
-                putExtra(Intent.EXTRA_SUBJECT, "배달 자동화 오류 문의")
+                putExtra(Intent.EXTRA_SUBJECT, "배달의기사 오류 문의")
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 setPackage("com.google.android.gm")
@@ -289,7 +289,7 @@ class MainActivity : AppCompatActivity() {
                 val fallback = Intent(Intent.ACTION_SEND).apply {
                     type = "message/rfc822"
                     putExtra(Intent.EXTRA_EMAIL, arrayOf(AppConstants.SUPPORT_EMAIL))
-                    putExtra(Intent.EXTRA_SUBJECT, "배달 자동화 오류 문의")
+                    putExtra(Intent.EXTRA_SUBJECT, "배달의기사 오류 문의")
                     putExtra(Intent.EXTRA_STREAM, uri)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }

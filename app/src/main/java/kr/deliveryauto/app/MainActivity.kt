@@ -16,6 +16,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private var billingManager: BillingManager? = null
     private var accessibilityOpened = false
+    private var disclosureAccepted = false
+    private var disclosureDialog: AlertDialog? = null
     private var notificationOpened = false
     private var batteryOpened = false
 
@@ -113,14 +115,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.buttonAccessibility.setOnClickListener {
-            accessibilityOpened = true
-            notificationOpened = false
-            NotificationLogWriter.appendDebugEvent(
-                this,
-                "settings_button_clicked",
-                "target" to "accessibility"
-            )
-            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            // 이미 접근성 허용됨 → 다이얼로그 없이 바로 설정으로 이동
+            if (access()) {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            } else {
+                showAccessibilityDisclosure()
+            }
         }
 
         binding.buttonNotificationAccess.setOnClickListener {
@@ -170,9 +170,16 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // 접근성 허용 완료 시 남아있는 다이얼로그 닫기
+        if (access()) dismissDisclosureDialog()
         updateTrialUI()
         status()
         binding.root.post { permissions() }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        dismissDisclosureDialog()
     }
 
     override fun onDestroy() {
@@ -218,6 +225,38 @@ class MainActivity : AppCompatActivity() {
         binding.radioKakaoNavi.isEnabled = enabled
         binding.radioKakaoMap.isEnabled = enabled
         binding.radioNaver.isEnabled = enabled
+    }
+
+    private fun showAccessibilityDisclosure() {
+        // 이미 동의했거나 다이얼로그가 열려있으면 중복 표시 안 함
+        if (disclosureAccepted) return
+        if (disclosureDialog?.isShowing == true) return
+
+        disclosureDialog = AlertDialog.Builder(this)
+            .setTitle(R.string.accessibility_disclosure_title)
+            .setMessage(R.string.accessibility_disclosure_message)
+            .setPositiveButton(R.string.accessibility_disclosure_agree) { _, _ ->
+                disclosureAccepted = true
+                accessibilityOpened = true
+                NotificationLogWriter.appendDebugEvent(
+                    this,
+                    "accessibility_disclosure_accepted"
+                )
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }
+            .setNegativeButton(R.string.accessibility_disclosure_disagree) { _, _ ->
+                NotificationLogWriter.appendDebugEvent(
+                    this,
+                    "accessibility_disclosure_declined"
+                )
+            }
+            .setCancelable(false)
+            .show()
+    }
+
+    private fun dismissDisclosureDialog() {
+        disclosureDialog?.takeIf { it.isShowing }?.dismiss()
+        disclosureDialog = null
     }
 
     private fun shareLog() {
@@ -284,9 +323,8 @@ class MainActivity : AppCompatActivity() {
                 "permission" to "accessibility",
                 "action" to "open_settings"
             )
-            if (!accessibilityOpened) {
-                accessibilityOpened = true
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            if (!accessibilityOpened && !disclosureAccepted) {
+                showAccessibilityDisclosure()
             }
             return
         }

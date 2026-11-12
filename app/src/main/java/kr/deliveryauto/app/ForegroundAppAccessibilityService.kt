@@ -198,9 +198,14 @@ class ForegroundAppAccessibilityService : AccessibilityService() {
             )
             AppPrefs.clearAutoOpenSentAt(this, packageName)
 
-            // [추가 2026-11-02] 신규주문 앱전환 직후 UI 노드 덤프
-            // 수락/거절 버튼 텍스트를 로그로 확인하기 위한 진단용 코드.
-            // 1.5초 후 덤프 — 앱 전환 후 화면 렌더링 대기
+            // [기존 2026-11-02] UI 노드 덤프만 수행 (진단용)
+            // [변경 2026-11-10] 배민 신규배달 배너 자동 클릭 추가
+            //   배민은 launchIntent로 열면 배차대기(메인) 화면이 뜨고,
+            //   주황색 배너("신규배달 N건을 수락해주세요")를 눌러야 수락 화면으로 이동.
+            //   AccessibilityService로 해당 배너를 찾아 자동 클릭.
+            if (packageName == AppConstants.PKG_BAEMIN) {
+                tryClickBaeminAcceptBanner(packageName, attempt = 0)
+            }
             handler.postDelayed({
                 dumpUiNodesForDiagnostics(packageName)
             }, 1500L)
@@ -399,6 +404,104 @@ class ForegroundAppAccessibilityService : AccessibilityService() {
         pendingResumeRunnable?.let { handler.removeCallbacks(it) }
         pendingResumeRunnable = null
         pendingResumePackage = null
+    }
+
+    // [추가 2026-11-10] 배민 신규배달 배너 자동 클릭
+    // 배민 앱 전환 직후 주황색 배너("신규배달 N건을 수락해주세요")를 찾아 클릭.
+    // 배너가 아직 렌더링 안 됐을 수 있으므로 최대 3회 재시도 (500ms 간격).
+    private fun tryClickBaeminAcceptBanner(packageName: String, attempt: Int) {
+        if (attempt >= BAEMIN_BANNER_MAX_RETRY) {
+            NotificationLogWriter.appendDebugEvent(
+                this, "baemin_banner_click_failed",
+                "package" to packageName,
+                "reason" to "max_retry_reached",
+                "attempts" to attempt
+            )
+            return
+        }
+
+        handler.postDelayed({
+            try {
+                val root = rootInActiveWindow ?: return@postDelayed
+                val bannerNode = findBaeminAcceptBanner(root)
+                if (bannerNode != null) {
+                    val clicked = clickNodeOrParent(bannerNode)
+                    NotificationLogWriter.appendDebugEvent(
+                        this, "baemin_banner_click_result",
+                        "package" to packageName,
+                        "text" to (bannerNode.text?.toString() ?: bannerNode.contentDescription?.toString()).orEmpty(),
+                        "clicked" to clicked,
+                        "attempt" to attempt
+                    )
+                    bannerNode.recycle()
+                } else {
+                    NotificationLogWriter.appendDebugEvent(
+                        this, "baemin_banner_not_found",
+                        "package" to packageName,
+                        "attempt" to attempt
+                    )
+                    // 배너 아직 안 뜸 → 재시도
+                    tryClickBaeminAcceptBanner(packageName, attempt + 1)
+                }
+                root.recycle()
+            } catch (_: Exception) {
+                tryClickBaeminAcceptBanner(packageName, attempt + 1)
+            }
+        }, BAEMIN_BANNER_CLICK_DELAY_MS)
+    }
+
+    /** "수락해주세요" 텍스트가 포함된 배민 신규배달 배너 노드를 찾는다 */
+    private fun findBaeminAcceptBanner(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        // 방법1: 텍스트로 검색 — "수락해주세요" 포함 노드
+        val nodes = root.findAccessibilityNodeInfosByText("수락해주세요")
+        if (!nodes.isNullOrEmpty()) {
+            return nodes[0]
+        }
+        // 방법2: contentDescription으로 검색 — "ai-mode-notification-item" 패턴
+        return findNodeByDescription(root, "ai-mode-notification-item", 0)
+    }
+
+    private fun findNodeByDescription(node: AccessibilityNodeInfo?, descPrefix: String, depth: Int): AccessibilityNodeInfo? {
+        if (node == null || depth > 10) return null
+        val desc = node.contentDescription?.toString().orEmpty()
+        if (desc.startsWith(descPrefix)) return node
+        for (i in 0 until node.childCount) {
+            try {
+                val child = node.getChild(i) ?: continue
+                val found = findNodeByDescription(child, descPrefix, depth + 1)
+                if (found != null) return found
+                child.recycle()
+            } catch (_: Exception) { }
+        }
+        return null
+    }
+
+    /** 노드 자체를 클릭하고, 안 되면 클릭 가능한 부모를 찾아 클릭 */
+    private fun clickNodeOrParent(node: AccessibilityNodeInfo): Boolean {
+        if (node.isClickable) {
+            return node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        }
+        // 자기 자신이 클릭 불가면 부모를 타고 올라감
+        var parent = node.parent
+        var depth = 0
+        while (parent != null && depth < 5) {
+            if (parent.isClickable) {
+                val result = parent.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                parent.recycle()
+                return result
+            }
+            val grandParent = parent.parent
+            parent.recycle()
+            parent = grandParent
+            depth++
+        }
+        parent?.recycle()
+        return false
+    }
+
+    companion object {
+        private const val BAEMIN_BANNER_CLICK_DELAY_MS = 500L
+        private const val BAEMIN_BANNER_MAX_RETRY = 3
     }
 
     // [추가 2026-11-02] 신규주문 앱전환 직후 화면 UI 노드 덤프 (진단용)

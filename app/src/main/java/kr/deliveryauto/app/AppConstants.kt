@@ -68,6 +68,29 @@ object AppConstants {
     // 연속 알림으로 인한 알림음 억제 감지 임계값 — 같은 앱에서 이 시간 이내에 알림이 연속 도착하면 Android가 신규주문 알림음을 억제할 수 있음
     const val NOTIFICATION_SOUND_SUPPRESS_THRESHOLD_MS = 150L
 
+    // [추가 2026-11-27] 신규주문 수락/거절 화면 띄우기 (OrderScreenSession)
+    // [이전] 배민 500ms x 3회, 쿠팡 800ms x 3회 — 못 찾았을 때만 재시도
+    const val ORDER_SCREEN_TIMEOUT_MS = 6000L          // 재시도 전체 시간
+    const val ORDER_SCREEN_RETRY_INTERVAL_MS = 600L    // 화면 확인 간격
+    const val ORDER_SCREEN_VERIFY_DELAY_MS = 1200L     // 누른 뒤 결과를 확인하기까지 대기
+    const val ORDER_SCREEN_GONE_CONFIRM_COUNT = 2      // 배너가 연속으로 이만큼 안 보이면 성공
+    const val ORDER_SCREEN_TAP_DURATION_MS = 50L       // 화면 터치 지속 시간
+    const val ORDER_SCREEN_DUMP_DELAY_MS = 1000L       // 성공 후 화면 덤프까지 대기
+    const val ORDER_SCREEN_NODE_DEPTH_LIMIT = 30
+    const val ORDER_SCREEN_CLICKABLE_PARENT_LIMIT = 10
+    const val ORDER_ALARM_DURATION_MS = 5000L          // 실패 알람 지속 시간
+    const val AUTO_OPEN_SENT_EXPIRY_MS = 10_000L       // 앱 열기 요청 기록의 유효 시간
+
+    // 배너 식별 문구
+    const val BAEMIN_BANNER_TEXT_NEW_ORDER = "신규배달"
+    const val BAEMIN_BANNER_TEXT_ACCEPT = "수락해주세요"
+    const val COUPANG_BANNER_DESC = "원 /"
+    // 글자가 정확히 일치하는 요소가 보이면 수락/거절 화면으로 판단하고 아무것도 누르지 않음
+    //   "주문 수락"은 쿠팡 로그(2026-11-27)로 확인. 나머지는 배민 수락 화면 로그가 없어 추정값.
+    val ORDER_ACCEPT_SCREEN_LABELS = setOf(
+        "주문 수락", "주문 거절", "배달 수락", "수락", "수락하기", "거절", "거절하기"
+    )
+
     // 쿠팡 → 잘못된 네비 실행 시, 해당 네비 화면에서 목적지 텍스트 스캔
     const val NAVI_DEST_SCAN_DELAY_MS = 1500L      // 첫 스캔 전 대기 (네비 UI 로딩 대기)
     const val NAVI_DEST_SCAN_INTERVAL_MS = 1000L   // 재시도 간격

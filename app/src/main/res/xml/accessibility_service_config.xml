@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- [추가 2026-11-27] canPerformGestures: 배너 클릭이 안 먹을 때 화면 터치로 대체 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged|typeWindowsChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows"
     android:notificationTimeout="50"
     android:canRetrieveWindowContent="true"
+    android:canPerformGestures="true"
     android:isAccessibilityTool="false"
     android:description="@string/accessibility_service_description" />

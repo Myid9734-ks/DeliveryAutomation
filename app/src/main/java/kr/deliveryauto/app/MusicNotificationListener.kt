@@ -4,8 +4,6 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Intent
-import android.media.MediaPlayer
-import android.media.RingtoneManager
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
@@ -120,6 +118,8 @@ class MusicNotificationListener : NotificationListenerService() {
                 // [변경] 배민은 자체 채널 알림음이 있으므로 우리 앱에서는 알림음을 재생하지 않음.
                 // [변경] 쿠팡도 알림음 재생 삭제 — 배민 전용 사운드(baemin_new_order)를 쿠팡 주문에 재생하는 것은 부적절.
                 //   쿠팡 전용 알림음이 별도로 준비되기 전까지 재생하지 않음.
+                // [변경 2026-11-27] 알림 도착 시점에는 그대로 울리지 않음.
+                //   수락/거절 화면을 띄우지 못한 경우에만 OrderAlertPlayer 가 알람을 울림.
                 if (sbn.packageName == AppConstants.PKG_BAEMIN) {
                     NotificationLogWriter.appendDebugEvent(
                         this, "order_alert_sound_skipped",
@@ -240,6 +240,9 @@ class MusicNotificationListener : NotificationListenerService() {
                 AppConstants.PKG_COUPANG_EATS -> openCoupang(sbn, contentIntent, launchIntent)
                 else -> openGeneric(sbn, contentIntent, launchIntent)
             }
+            // [추가 2026-11-27] 화면 전환 이벤트를 기다리지 않고 수락/거절 화면 띄우기를 직접 시작
+            //   앱 열기에 실패한 경우도 여기서 실패로 판정되어 알람이 울림
+            ForegroundAppAccessibilityService.requestOrderScreen(this, sbn.packageName)
         }, AppConstants.LAUNCH_INTENT_DELAY_MS)
     }
 
@@ -441,19 +444,20 @@ class MusicNotificationListener : NotificationListenerService() {
         }
     }
 
-    private fun playOrderAlertSound() {
-        try {
-            MediaPlayer.create(this, R.raw.baemin_new_order)?.apply {
-                setOnCompletionListener { release() }
-                start()
-            }
-        } catch (_: Exception) {
-            try {
-                val soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-                RingtoneManager.getRingtone(this, soundUri)?.play()
-            } catch (_: Exception) { }
-        }
-    }
+    // [변경 2026-11-27] 호출하는 곳이 없던 playOrderAlertSound() 비활성화 — OrderAlertPlayer 로 대체
+    // private fun playOrderAlertSound() {
+    //     try {
+    //         MediaPlayer.create(this, R.raw.baemin_new_order)?.apply {
+    //             setOnCompletionListener { release() }
+    //             start()
+    //         }
+    //     } catch (_: Exception) {
+    //         try {
+    //             val soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+    //             RingtoneManager.getRingtone(this, soundUri)?.play()
+    //         } catch (_: Exception) { }
+    //     }
+    // }
 
     /** SUPPORTED_MUSIC_APPS 전체의 MediaController를 최신 세션으로 갱신 */
     private fun attachMusicControllers() {

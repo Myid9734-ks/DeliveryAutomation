@@ -1,6 +1,7 @@
 package kr.deliveryauto.app
 
 import android.content.Context
+import android.os.SystemClock
 
 object AppPrefs {
 
@@ -88,8 +89,18 @@ object AppPrefs {
 
     fun setLastDeliveryDestinationAt(context: Context, value: Long) = prefs(context).edit().putLong(KEY_LAST_DELIVERY_DESTINATION_AT, value).apply()
 
-    fun lastAutoOpenSentAt(context: Context, packageName: String): Long =
-        prefs(context).getLong(KEY_LAST_AUTO_OPEN_SENT_AT_PREFIX + packageName, 0L)
+    // [이전] fun lastAutoOpenSentAt(context: Context, packageName: String): Long =
+    // [이전]     prefs(context).getLong(KEY_LAST_AUTO_OPEN_SENT_AT_PREFIX + packageName, 0L)
+    // [변경 2026-11-27] 화면 전환 이벤트가 안 오면 값이 계속 남던 문제 → 일정 시간 지나면 만료
+    //   재부팅하면 elapsedRealtime 이 0부터 다시 시작하므로 음수 경과 시간도 만료로 처리
+    fun lastAutoOpenSentAt(context: Context, packageName: String): Long {
+        val sentAt = prefs(context).getLong(KEY_LAST_AUTO_OPEN_SENT_AT_PREFIX + packageName, 0L)
+        if (sentAt == 0L) return 0L
+        val age = SystemClock.elapsedRealtime() - sentAt
+        if (age in 0L..AppConstants.AUTO_OPEN_SENT_EXPIRY_MS) return sentAt
+        clearAutoOpenSentAt(context, packageName)
+        return 0L
+    }
 
     fun setLastAutoOpenSentAt(context: Context, packageName: String, value: Long) =
         prefs(context).edit().putLong(KEY_LAST_AUTO_OPEN_SENT_AT_PREFIX + packageName, value).apply()

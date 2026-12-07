@@ -4,13 +4,17 @@ object AppConstants {
     // Music apps
     const val PKG_YOUTUBE_MUSIC = "com.google.android.apps.youtube.music"
     const val PKG_SPOTIFY = "com.spotify.music"
-    const val PKG_MELON = "com.music.melon"
-    const val PKG_GENIE = "com.kt.genie"
+    // [이전] const val PKG_MELON = "com.music.melon" (실기기 확인 결과 잘못된 패키지명)
+    const val PKG_MELON = "com.iloen.melon"
+    // [이전] const val PKG_GENIE = "com.kt.genie" (실기기 확인 결과 잘못된 패키지명)
+    const val PKG_GENIE = "com.ktmusic.geniemusic"
+    const val PKG_BUGS = "com.neowiz.android.bugs"
     val SUPPORTED_MUSIC_APPS = listOf(
         PKG_YOUTUBE_MUSIC,
         PKG_SPOTIFY,
         PKG_MELON,
-        PKG_GENIE
+        PKG_GENIE,
+        PKG_BUGS
     )
 
     // Delivery apps
@@ -64,6 +68,8 @@ object AppConstants {
     const val DELIVERY_DEST_CACHE_EXPIRY_MS = 10 * 60 * 1000L
     const val DELIVERY_AUTO_OPEN_DEDUPE_MS = 2000L
     const val LAUNCH_INTENT_DELAY_MS = 600L    // 알림음이 시작된 후 앱 전환 (즉시 전환 시 Android가 알림음 억제)
+    // [추가 2026-12-07] 배민은 "딩동~ 배달 주문~" 음성이 끝난 뒤 전환 (600ms 전환 시 "딩동"만 나오고 끊김)
+    const val BAEMIN_LAUNCH_DELAY_MS = 2000L
     const val CONTENT_INTENT_DELAY_MS = 1500L  // launchIntent 발동 후 주문화면 딥링크 (포그라운드 확인 대기)
     // 연속 알림으로 인한 알림음 억제 감지 임계값 — 같은 앱에서 이 시간 이내에 알림이 연속 도착하면 Android가 신규주문 알림음을 억제할 수 있음
     const val NOTIFICATION_SOUND_SUPPRESS_THRESHOLD_MS = 150L

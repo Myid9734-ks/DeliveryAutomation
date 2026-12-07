@@ -243,8 +243,14 @@ class MusicNotificationListener : NotificationListenerService() {
             // [추가 2026-11-27] 화면 전환 이벤트를 기다리지 않고 수락/거절 화면 띄우기를 직접 시작
             //   앱 열기에 실패한 경우도 여기서 실패로 판정되어 알람이 울림
             ForegroundAppAccessibilityService.requestOrderScreen(this, sbn.packageName)
-        }, AppConstants.LAUNCH_INTENT_DELAY_MS)
+        // [기존] }, AppConstants.LAUNCH_INTENT_DELAY_MS)
+        // [변경 2026-12-07] 배민만 알림 음성이 끝날 때까지 더 기다린다
+        }, launchDelayMs(sbn.packageName))
     }
+
+    private fun launchDelayMs(packageName: String): Long =
+        if (packageName == AppConstants.PKG_BAEMIN) AppConstants.BAEMIN_LAUNCH_DELAY_MS
+        else AppConstants.LAUNCH_INTENT_DELAY_MS
 
     /** 배민 전용 — launchIntent(SINGLE_TOP)로 포그라운드 전환만 수행 */
     private fun openBaemin(sbn: StatusBarNotification, contentIntent: PendingIntent?, launchIntent: Intent?) {

@@ -16,8 +16,10 @@
         <!-- 음악 앱 -->
         <package android:name="com.google.android.apps.youtube.music" />
         <package android:name="com.spotify.music" />
-        <package android:name="com.music.melon" />
-        <package android:name="com.kt.genie" />
+        <!-- [이전] com.music.melon / com.kt.genie (잘못된 패키지명) -->
+        <package android:name="com.iloen.melon" />
+        <package android:name="com.ktmusic.geniemusic" />
+        <package android:name="com.neowiz.android.bugs" />
         <!-- 배달 앱 -->
         <package android:name="com.woowahan.bros" />
         <package android:name="com.coupang.mobile.eats.courier" />
